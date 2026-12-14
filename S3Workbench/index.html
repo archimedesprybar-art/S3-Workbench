@@ -1,0 +1,2416 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#1c302a" />
+  <title>S3 Workbench</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f5ef;
+      --card: #fffefa;
+      --ink: #1b2923;
+      --muted: #5a685f;
+      --line: #ced6c9;
+      --dark: #1c302a;
+      --lime: #d5ef88;
+      --green: #345e4a;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+      font:
+        16px/1.45 "Segoe UI",
+        Arial,
+        sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+    button,
+    select,
+    input[type="range"],
+    input[type="color"] {
+      cursor: pointer;
+    }
+    button {
+      color: inherit;
+    }
+    button:disabled,
+    input:disabled,
+    select:disabled {
+      cursor: default;
+      opacity: 0.52;
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #60912d;
+      outline-offset: 3px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 218px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .rail {
+      background: var(--dark);
+      color: #eef3e1;
+      display: flex;
+      flex-direction: column;
+      padding: 30px 18px;
+      gap: 40px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -0.7px;
+    }
+    .chip {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 4px);
+      grid-template-rows: repeat(3, 4px);
+      gap: 3px;
+      padding: 7px;
+      border: 1px solid #869982;
+      border-radius: 5px;
+    }
+    .chip i {
+      background: var(--lime);
+    }
+    .chip i:nth-child(5) {
+      opacity: 0.25;
+    }
+    nav {
+      display: grid;
+      gap: 6px;
+    }
+    nav button {
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: #bdcbbf;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    nav button[aria-current="page"] {
+      background: var(--lime);
+      color: var(--dark);
+    }
+    .rail-foot {
+      margin-top: auto;
+      color: #b9c8ba;
+      font: 12px/1.8 var(--mono);
+    }
+    .rail-foot strong {
+      display: block;
+      color: #eff3e5;
+      font-size: 14px;
+    }
+    main {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 68px) 65px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 24px 0;
+      color: var(--muted);
+      font: 12px var(--mono);
+    }
+    .connection {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ac8048;
+    }
+    .online .dot {
+      background: #548143;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 35px 0 26px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #logicPicker form { gap: 16px; }
+    #plc .grid { align-items:start; }
+    #projects .grid {align-items:start}
+    #projects input {width:100%;min-width:0;box-sizing:border-box}
+    #projectDetails {padding-left:1.3em;overflow-wrap:anywhere}
+    #projectReview {margin-top:16px}
+    .plc-tools {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;}
+    .plc-rung {border-left:3px solid var(--line);margin:10px 0;padding:8px 10px;}
+    .plc-rung[data-on="1"] {border-color:#548143;background:#edf4e7;}
+    .plc-path {display:block;overflow-wrap:anywhere;font:13px/1.7 var(--mono);}
+    .plc-contact[data-on="1"] {color:#215728;font-weight:700;}
+    #plcWatch {width:100%;border-collapse:collapse;font-size:14px;}
+    #plcWatch td,#plcWatch th {padding:6px 3px;text-align:left;overflow-wrap:anywhere;}
+    #plcWatch tr+tr {border-top:1px solid var(--line);}
+    #plcRungForm .pair {grid-template-columns:repeat(2,minmax(0,1fr));}
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(32px, 4.2vw, 56px);
+      font-weight: 600;
+      letter-spacing: -0.055em;
+      line-height: 1.08;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+    }
+    h3 {
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .action,
+    .secondary,
+    .tiny,
+    .swatch {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--card);
+      padding: 8px 13px;
+    }
+    .action {
+      background: var(--dark);
+      color: white;
+      border-color: var(--dark);
+      font-weight: 600;
+    }
+    .action:hover:enabled,
+    .secondary:hover:enabled,
+    .tiny:hover:enabled {
+      filter: brightness(0.92);
+    }
+    .tiny {
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      min-width: 0;
+      padding: 20px 21px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .card-top,
+    .row,
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tag,
+    .micro,
+    .unit,
+    .reading,
+    .pin-label {
+      font-family: var(--mono);
+    }
+    .tag {
+      font-size: 11px;
+      white-space: nowrap;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 3px 6px;
+      color: var(--muted);
+    }
+    .section-head {
+      margin: 26px 0 12px;
+    }
+    .micro {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stage {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .lamp {
+      width: 41px;
+      height: 41px;
+      border: 6px solid #e4e7db;
+      border-radius: 50%;
+      background: #333;
+    }
+    .reading {
+      font-size: 27px;
+      letter-spacing: -1.5px;
+    }
+    .unit {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 35px;
+    }
+    .swatch {
+      height: 30px;
+      width: 30px;
+      padding: 4px;
+      display: grid;
+      place-items: center;
+    }
+    .swatch:after {
+      content: "";
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--swatch);
+      border: 1px solid #0002;
+    }
+    .key {
+      width: 42px;
+      height: 42px;
+      border: 2px solid #667768;
+      background: #e6ecdf;
+      border-radius: 8px;
+      box-shadow: inset 0 -5px #cbd4c4;
+    }
+    .key.on {
+      background: var(--lime);
+      box-shadow: inset 0 -1px #98ad70;
+    }
+    .neutral {
+      min-height: 112px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 24px;
+      border: 1px dashed #99ac98;
+      border-radius: 9px;
+      color: var(--muted);
+    }
+    .neutral button {
+      font-weight: 600;
+    }
+    .notice {
+      padding: 10px 14px;
+      border-left: 4px solid #a66e21;
+      background: #faf0d8;
+      margin-bottom: 18px;
+    }
+    .notice:empty {
+      display: none;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: min(420px, 92vw);
+      background: var(--dark);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 6px;
+      z-index: 4;
+    }
+    .toast:empty {
+      display: none;
+    }
+    input[type="range"] {
+      accent-color: var(--green);
+      width: 100%;
+    }
+    details {
+      margin-top: 12px;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    details .row {
+      margin-top: 12px;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    .control-tools {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .hold {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hold:active {
+      background: var(--lime);
+      color: var(--dark);
+    }
+    .chart {
+      width: 100%;
+      height: 28px;
+      display: block;
+      margin: 3px 0 9px;
+    }
+    .name {
+      overflow-wrap: anywhere;
+    }
+    .mapwrap {
+      display: grid;
+      grid-template-columns: minmax(280px, 460px) minmax(180px, 1fr);
+      align-items: start;
+      gap: 24px;
+    }
+    .board {
+      background: var(--dark);
+      color: white;
+      padding: 14px 12px;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #a1ad9e;
+    }
+    .antenna,
+    .ports {
+      text-align: center;
+      font: 11px var(--mono);
+      letter-spacing: 0.14em;
+      color: #c7d7ba;
+    }
+    .antenna {
+      padding: 2px 0 14px;
+    }
+    .ports {
+      padding: 14px 0 1px;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+    }
+    .ports span {
+      border: 1px solid #8d9b8e;
+      border-radius: 5px;
+      padding: 5px 9px;
+    }
+    .headers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 22px;
+    }
+    .pin {
+      border: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #edf3e8;
+      background: #2e463b;
+      border-radius: 3px;
+      min-height: 26px;
+      padding: 4px 7px;
+      font: 12px var(--mono);
+      text-align: left;
+    }
+    .pin:nth-child(even) {
+      flex-direction: row-reverse;
+    }
+    .pin:before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #b6d887;
+      flex: none;
+    }
+    .pin.reserved {
+      color: #b4c2b7;
+      background: #293b33;
+    }
+    .pin.reserved:before {
+      background: #7c887d;
+    }
+    .pin.assigned:before {
+      background: #74cbd4;
+    }
+    .pin.selected {
+      outline: 2px solid var(--lime);
+      outline-offset: 0;
+    }
+    .mapinfo {
+      position: sticky;
+      top: 16px;
+    }
+    .mapinfo p {
+      margin: 12px 0;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+      color: var(--muted);
+      font: 11px var(--mono);
+    }
+    .legend span:before {
+      content: "●";
+      margin-right: 4px;
+      color: #759d53;
+    }
+    .legend span:nth-child(2):before {
+      color: #458e9a;
+    }
+    .legend span:nth-child(3):before {
+      color: #78867b;
+    }
+    dialog {
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      width: min(480px, 94vw);
+      padding: 24px;
+      max-height: 92dvh;
+    }
+    dialog::backdrop {
+      background: #17251d85;
+    }
+    #logicFields, #logicFields fieldset { display: grid; gap: 12px; min-width: 0; }
+    #logicFields fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 0; }
+    #logicFields legend { font-weight: 600; }
+    form {
+      display: grid;
+      gap: 14px;
+    }
+    label.field {
+      display: grid;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    select,
+    input[type="text"],
+    input[type="number"] {
+      padding: 9px 10px;
+      border: 1px solid #aebbad;
+      border-radius: 5px;
+      background: #fff;
+      font-weight: 400;
+      min-width: 0;
+    }
+    label.check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 14px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .formmsg {
+      color: #98451b;
+      font-size: 14px;
+    }
+    .dialog-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    @media (max-width: 850px) {
+      .shell {
+        grid-template-columns: 170px minmax(0, 1fr);
+      }
+      .rail {
+        padding: 22px 12px;
+      }
+      .brand {
+        font-size: 17px;
+      }
+      .card {
+        padding: 16px;
+      }
+      .mapwrap {
+        grid-template-columns: 1fr;
+      }
+      .mapinfo {
+        position: static;
+        order: -1;
+      }
+    }
+    @media (max-width: 650px) {
+      .shell {
+        display: block;
+      }
+      .rail {
+        padding: 14px 16px;
+        gap: 12px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      nav button {
+        padding: 8px 13px;
+      }
+      .rail-foot {
+        display: none;
+      }
+      .top {
+        padding: 15px 0;
+      }
+      .hero {
+        margin: 24px 0 18px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .stage {
+        height: 63px;
+      }
+      main {
+        padding: 0 15px 40px;
+      }
+      .card {
+        padding: 16px;
+      }
+      .mapwrap {
+        gap: 14px;
+      }
+      .pair {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .radio-summary {
+      margin: 10px 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .radio-results {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+    .radio-results th,
+    .radio-results td {
+      text-align: left;
+      padding: 7px 4px;
+      border-top: 1px solid var(--line);
+    }
+    .radio-results th {
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .radio-results td:first-child {
+      overflow-wrap: anywhere;
+    }
+    .radio-results td:last-child,
+    .radio-results th:last-child {
+      text-align: right;
+      white-space: nowrap;
+    }
+    #wireless .grid {
+      align-items: start;
+    }
+    #scope .card { max-width: 760px; }
+    #scopeTrace { width: 100%; height: 100px; background: var(--paper); }
+    #scopePwm { white-space: pre-line; }
+    #scope dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; }
+    #scope dd { margin: 0; font-family: var(--mono); text-align: right; }
+    @media (max-width: 650px) {
+      nav {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+  <body>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <span class="chip" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+          >S3 Workbench
+        </div>
+        <nav aria-label="Workbench">
+          <button id="navSaved" aria-current="page">Saved Controls</button
+          ><button id="navMap">Pin Map</button>
+          <button id="navWireless">Wireless</button>
+          <button id="navScope">Scope Capture</button>
+          <button id="navMotion">Motion</button>
+          <button id="navPlc">PLC Mode</button>
+          <button id="navProjects">Projects</button>
+        </nav>
+        <div class="rail-foot"><strong>HW678</strong>ESP32-S3 · N16R8<br />AP / 192.168.4.1</div>
+      </aside>
+      <main>
+        <div class="top">
+          <span>HW678 / ESP32-S3</span
+          ><span id="connection" class="connection" role="status"
+            ><i class="dot"></i><span id="linkText">Connecting</span></span
+          >
+        </div>
+        <div class="hero">
+          <h1 id="heading">Saved Controls</h1>
+          <div class="hero-actions">
+            <button class="secondary" id="openLogic" type="button">Boolean logic</button>
+            <button class="action" id="add">+ Add control</button>
+          </div>
+        </div>
+        <div id="notice" class="notice" role="status"></div>
+        <section id="saved">
+          <div class="section-head">
+            <h2>Your controls</h2>
+            <span class="micro" id="count"></span>
+          </div>
+          <div id="empty" class="neutral">
+            <span>Add a control for a pin, or open a shared bench from Projects.</span>
+          </div>
+          <div class="grid" id="cards"></div>
+          <div class="section-head"><h2>On the board</h2></div>
+          <div class="grid">
+            <article class="card">
+              <div class="card-top">
+                <h3>RGB LED</h3>
+                <span class="tag" id="rgbPin"></span>
+              </div>
+              <div class="stage">
+                <i class="lamp" id="lamp"></i><span class="reading" id="colorText">—</span>
+              </div>
+              <div class="card-bottom" id="colors">
+                <input type="color" aria-label="Choose LED color" id="picker" value="#184818" />
+              </div>
+              <details>
+                <summary>LED pin assignment</summary>
+                <div class="row">
+                  <label
+                    >Data pin
+                    <select id="rgbSelect">
+                      <option value="48">GPIO48</option>
+                      <option value="38">GPIO38</option>
+                    </select></label
+                  ><button class="tiny" id="rgbApply">Apply</button>
+                </div>
+              </details>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <h3>BOOT button</h3>
+                <span class="tag">GPIO 0</span>
+              </div>
+              <div class="stage">
+                <i class="key" id="key"></i><span class="reading" id="bootText">—</span>
+              </div>
+              <div class="card-bottom micro" id="pressCount"></div>
+            </article>
+          </div>
+        </section>
+        <section id="map" hidden>
+          <div class="mapwrap">
+            <div>
+              <div class="board">
+                <div class="antenna">ANTENNA</div>
+                <div id="pins" class="headers"></div>
+                <div class="ports"><span>USB</span><span>COM</span></div>
+              </div>
+              <div class="legend">
+                <span>Available</span><span>Assigned</span><span>Reserved</span>
+              </div>
+            </div>
+            <article class="card mapinfo">
+              <h2 id="pinTitle">Select a pin</h2>
+              <p id="pinInfo">Tap a header position to see its functions and current assignment.</p>
+              <button class="secondary" id="pinAction" hidden></button>
+            </article>
+          </div>
+        </section>
+        <section id="wireless" hidden>
+          <div class="grid">
+            <article class="card">
+              <h2>Wi-Fi networks</h2>
+              <p class="radio-summary">Listen for 2.4 GHz access-point beacons.</p>
+              <button class="secondary" id="scanWifi" disabled>Scan Wi-Fi</button>
+              <p class="radio-summary" id="wifiStatus" role="status">Ready to scan.</p>
+              <div id="wifiRows"></div>
+            </article>
+            <article class="card">
+              <h2>Bluetooth LE</h2>
+              <p class="radio-summary">Listen for nearby advertisements for four seconds.</p>
+              <button class="secondary" id="scanBle" disabled>Scan Bluetooth LE</button>
+              <p class="radio-summary" id="bleStatus" role="status">Ready to scan.</p>
+              <div id="bleRows"></div>
+            </article>
+          </div>
+        </section>
+        <section id="scope" hidden>
+          <article class="card">
+            <h2>Record an analog waveform</h2>
+            <p class="radio-summary">The ESP32 records 1,024 samples per input and analyzes them on the board.</p>
+            <form id="scopeForm">
+              <div class="pair">
+                <label class="field">Signal input<select id="scopePin"></select></label>
+                <label class="field">Reference input<select id="scopeRef"></select></label>
+              </div>
+              <label class="field">Total ADC rate<select id="scopeRate">
+                <option value="10000">10,000 samples/s</option>
+                <option value="50000" selected>50,000 samples/s</option>
+                <option value="83333">83,333 samples/s</option>
+              </select></label>
+              <p id="scopePwm" class="micro" hidden></p>
+              <button class="action" id="scopeRecord" type="submit" disabled>Record and analyze</button>
+            </form>
+            <details><summary>GPIO4 → GPIO5 loopback test</summary>
+              <p class="radio-summary">With GPIO4 jumpered to GPIO5, send a brief 1 kHz square wave on GPIO4 and record it on GPIO5.</p>
+              <button class="secondary" id="scopeTest" disabled>Send test pulse train</button>
+            </details>
+            <p id="scopeStatus" class="radio-summary" role="status"></p>
+            <div id="scopeOutput" hidden>
+              <canvas id="scopeTrace" width="512" height="100" aria-label="First 128 samples on the signal input"></canvas>
+              <p class="micro" id="scopeCaption"></p>
+              <dl id="scopeResult"></dl>
+              <a id="scopeCsv" target="_blank" rel="noopener">View capture rows (CSV)</a>
+            </div>
+          </article>
+        </section>
+        <section id="motion" hidden>
+          <article class="card">
+            <h2>Stepper and quadrature outputs</h2>
+            <label class="field">Driver interface<select id="motionMode">
+              <option value="stepDir">STEP / DIR driver</option><option value="quadrature">A / B quadrature output</option>
+            </select></label>
+            <div class="pair">
+              <label class="field"><span id="motionLabel1">STEP pin</span><select id="motionFirst"></select></label>
+              <label class="field"><span id="motionLabel2">DIR pin</span><select id="motionSecond"></select></label>
+            </div>
+            <div class="pair">
+              <label class="field"><span id="motionCountLabel">Pulses per move</span><input id="motionSteps" type="number" min="1" max="100000" step="1" value="200"></label>
+              <label class="field"><span id="motionRateLabel">Pulses per second</span><input id="motionRate" type="number" min="1" max="1000" step="1" value="100"></label>
+            </div>
+            <label class="field"><span id="motionScaleLabel">Steps per mm</span><input id="motionScale" type="number" min="0.001" max="1000000" step="any" required></label>
+            <div class="pair">
+              <label class="field">Acceleration (increments/s²)<input id="motionAccel" type="number" min="0" max="1000000" step="1" required></label>
+              <label class="field">Deceleration (increments/s²)<input id="motionDecel" type="number" min="0" max="1000000" step="1" required></label>
+            </div>
+            <p class="micro">Zero disables that ramp. Set steps per mm for your driver and mechanics.</p>
+            <p id="motionHelp" class="micro"></p>
+            <div class="plc-tools">
+              <button id="motionSave" class="secondary">Save setup</button>
+              <button id="motionClear" class="tiny">Release pins</button>
+            </div>
+            <div class="plc-tools">
+              <button id="motionForward" class="action">Forward</button><button id="motionReverse" class="secondary">Reverse</button>
+              <button id="motionStop" class="secondary">Stop</button>
+            </div>
+            <p id="motionPosition"></p>
+            <label class="field">Distance or target (mm)<input id="motionMm" type="number" step="any" value="1" required></label>
+            <div class="plc-tools">
+              <button id="motionRelative" class="secondary">Move by (relative)</button>
+              <button id="motionAbsolute" class="secondary">Move to (absolute)</button>
+              <button id="motionZero" class="tiny">Set current position to zero</button>
+            </div>
+            <p class="micro">Relative moves accept signed distances. Absolute moves use the zero you set for this session.</p>
+            <p id="motionStatus" role="status"></p>
+          </article>
+        </section>
+        <section id="plc" hidden>
+          <article class="card">
+            <h2 id="plcState">Controller offline</h2>
+            <div class="plc-tools">
+              <button class="action" id="plcRun">RUN</button><button class="secondary" id="plcStop">STOP / Reset fault</button>
+            </div>
+            <p class="micro" id="plcTiming"></p><p id="plcFeedback" role="status"></p>
+            <div class="plc-tools" id="plcButtons"></div>
+          </article>
+          <div class="grid">
+            <article class="card"><h2>Ladder program</h2><div id="plcRungs"></div>
+              <div class="plc-tools"><button id="plcAddRung" class="secondary">Add rung</button><button id="plcSave" class="action">Save program</button></div>
+              <div class="plc-tools"><button id="plcExample" class="tiny">Load GPIO4 → GPIO5 example</button><button id="plcDiscard" class="tiny">Discard draft</button></div>
+              <p class="micro">The example drives GPIO4 at 1 kHz and records GPIO5. Connect the jumper before RUN. Start and Reset each send a one-scan pulse.</p>
+            </article>
+            <article class="card"><h2>Tag watch</h2><table id="plcWatch"><thead><tr><th>Tag</th><th>Binding</th><th>Value</th><th></th></tr></thead><tbody></tbody></table>
+              <button id="plcAddTag" class="secondary">Add tag</button>
+              <details><summary>Feedback capture settings</summary><div id="plcCaptureFields"></div></details>
+            </article>
+          </div>
+        </section>
+        <section id="projects" hidden>
+          <div class="grid">
+            <article class="card">
+              <h2>Save a bench project</h2>
+              <p id="currentProject"></p>
+              <label class="field">Project name in file<input type="text" id="projectName" maxlength="64" value="Bench project"></label>
+              <p class="micro">The file includes the pin assignments, saved controls, Boolean rules, and saved PLC program. Send it to another HW678 owner or keep a backup.</p>
+              <div class="plc-tools"><button id="projectSave" class="action">Download project</button>
+                <button id="projectShare" class="secondary" hidden>Share downloaded file</button></div>
+            </article>
+            <article class="card">
+              <h2>Open a bench project</h2>
+              <label class="field">Project file<input id="projectFile" type="file" accept=".s3bench,.json,application/json"></label>
+              <div class="plc-tools"><button id="projectPreview" class="secondary">Preview file</button>
+                <button id="projectExample" class="secondary">Preview jumper example</button>
+                <button id="projectMotionExample" class="secondary">Preview stepper ladder example</button></div>
+              <details><summary>First bench test</summary>
+                <p>Connect GPIO4 to GPIO5 with one jumper. Preview and open the example, then select PLC Mode, RUN, and Pulse Start. Watch VerifiedCycles reach 1.</p>
+              </details>
+            </article>
+          </div>
+          <article id="projectReview" class="card" hidden>
+            <h2 id="projectReviewName"></h2><p id="projectCounts"></p><ul id="projectDetails"></ul>
+            <p id="projectReplace"></p>
+            <button id="projectOpen" class="action">Replace bench and open in STOP</button>
+            <button id="projectCancel" class="secondary">Cancel</button>
+          </article>
+          <p id="projectStatus" role="status" aria-live="polite"></p>
+        </section>
+      </main>
+    </div>
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <form id="form">
+        <h2 id="dialogTitle">Add control</h2>
+        <label class="field"
+          >Control name<input id="name" type="text" maxlength="40" placeholder="Bench LED" required
+        /></label>
+        <div class="pair">
+          <label class="field"
+            >Function<select id="mode">
+              <option value="switch">Switch</option>
+              <option value="momentary">Momentary button</option>
+              <option value="pwm">PWM slider</option>
+              <option value="motor">Motor / actuator PWM</option>
+              <option value="input">Digital input</option>
+              <option value="analog">Analog input</option>
+              <option value="touch">Touch input</option>
+            </select></label
+          ><label class="field">GPIO<select id="pin" required></select></label>
+        </div>
+        <label class="field" id="hzField" hidden
+          >PWM frequency (Hz)<input type="number" id="hz" min="50" max="20000000" value="1000"
+        /></label>
+        <label class="field" id="pullField" hidden
+          >Input resistor<select id="pull">
+            <option value="0">Floating</option>
+            <option value="1">Pull-up</option>
+            <option value="2">Pull-down</option>
+          </select></label
+        >
+        <label class="field" id="lossField"
+          >When connection drops<select id="loss">
+            <option value="0">Hold current output</option>
+            <option value="1">Stop after 3 seconds</option>
+          </select></label
+        >
+        <label class="check" id="invertField"
+          ><input type="checkbox" id="invert" />Active-low driver (inactive output is HIGH)</label
+        >
+        <p class="micro" id="motorHint" hidden>
+          Connect GPIO to the driver’s logic input. Use a power supply rated for the motor or
+          actuator.
+        </p>
+        <p class="formmsg" id="formError" role="status"></p>
+        <div class="dialog-foot">
+          <button type="button" class="secondary" id="cancel">Cancel</button
+          ><button class="action" id="save">Save control</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="logicPicker" aria-labelledby="logicPickerTitle">
+      <form id="logicPickerForm">
+        <h2 id="logicPickerTitle">Boolean logic</h2>
+        <label class="field" id="logicOutputField">Saved output<select id="logicOutput"></select></label>
+        <p id="logicPickerMessage" role="status"></p>
+        <a id="logicBoardLink" href="http://192.168.4.1/" hidden>Open the board at 192.168.4.1</a>
+        <div class="dialog-foot">
+          <button class="secondary" id="closeLogicPicker" type="button">Close</button>
+          <button class="action" id="logicAdd" type="button" hidden>Add control</button>
+          <button class="action" id="logicEdit" type="submit">Edit logic</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="logicDialog" aria-labelledby="logicTitle">
+      <form id="logicForm">
+        <h2 id="logicTitle">Output logic</h2>
+        <div id="logicFields"></div>
+        <label class="field" id="autoDutyField">Automatic duty (%)<input id="autoDuty" type="number" min="1" max="100" step="1" required></label>
+        <p class="micro">The enable condition applies to both manual and automatic commands. Stop clears the manual command and disarms automatic operation.</p>
+        <p class="formmsg" id="logicError" role="status"></p>
+        <div class="dialog-foot"><button type="button" class="secondary" id="logicCancel">Cancel</button><button class="action" id="logicSave">Save logic</button></div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <dialog id="plcEdit"><form id="plcRungForm"><h2 id="plcEditTitle"></h2><div id="plcEditFields"></div>
+      <p id="plcEditError" role="status"></p>
+      <div class="dialog-foot"><button class="secondary" type="button" id="plcCancel">Cancel</button><button class="action">Apply to draft</button></div>
+    </form></dialog>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const preview = location.protocol === "file:";
+      const left = [
+        "3V3",
+        "3V3",
+        "RST",
+        4,
+        5,
+        6,
+        7,
+        15,
+        16,
+        17,
+        18,
+        8,
+        3,
+        46,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        "5Vin",
+        "GND",
+      ];
+      const right = [
+        "GND",
+        "TX",
+        "RX",
+        1,
+        2,
+        42,
+        41,
+        40,
+        39,
+        38,
+        37,
+        36,
+        35,
+        0,
+        45,
+        48,
+        47,
+        21,
+        20,
+        19,
+        "GND",
+        "GND",
+      ];
+      const pins = left.flatMap((v, i) => [v, right[i]]);
+      const modeNames = {
+        switch: "Switch",
+        momentary: "Momentary",
+        pwm: "PWM",
+        motor: "Motor PWM",
+        input: "Digital input",
+        analog: "Analog input",
+        touch: "Touch input",
+      };
+      const outputs = ["switch", "momentary", "pwm", "motor"];
+      const isPwm = (m) => m === "pwm" || m === "motor";
+      let state = {
+        boot: "",
+        rgbPin: 48,
+        color: 0,
+        pressed: false,
+        presses: 0,
+        controls: [],
+        storage: true,
+      };
+      let online = false,
+        held = 0,
+        epoch = 0,
+        selected = -1,
+        editing = 0,
+        page = "saved",
+        layoutKey = "",
+        toastTimer;
+      let queue = Promise.resolve();
+      let radio = null,
+        drawnRadio = null,
+        submittingScan = false;
+      const traces = new Map();
+      const baselineWindow = 16;
+      let lastSnapshotAt = 0;
+      const client = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+      function enqueue(fn) {
+        const next = queue.then(fn);
+        queue = next.catch(() => {});
+        return next;
+      }
+      function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+      function button(text, cls, fn) {
+        const b = el("button", cls, text);
+        b.type = "button";
+        b.onclick = fn;
+        return b;
+      }
+      function toast(msg) {
+        $("toast").textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ($("toast").textContent = ""), 4500);
+      }
+      function reserve(pin) {
+        if (state.motion?.mode && state.motion.mode !== "off" && [state.motion.first,state.motion.second].includes(pin)) return "Assigned to Motion";
+        if (state.plcPins?.includes(pin)) return "Assigned to the running PLC program";
+        if (typeof pin === "string")
+          return {
+            TX: "UART transmit · GPIO43",
+            RX: "UART receive · GPIO44",
+            RST: "Hardware reset",
+            GND: "Ground",
+            "3V3": "3.3 V supply",
+            "5Vin": "5 V supply",
+          }[pin];
+        if ([35, 36, 37].includes(pin)) return "Reserved for octal PSRAM";
+        if ([19, 20].includes(pin)) return "Reserved for native USB";
+        if (pin === 0) return "Onboard BOOT button and boot strap";
+        if ([3, 45, 46].includes(pin)) return "Reserved boot configuration pin";
+        if (pin === state.rgbPin) return "Onboard RGB LED data";
+        return "";
+      }
+      function capable(pin, mode) {
+        return (
+          typeof pin === "number" &&
+          !reserve(pin) &&
+          (mode !== "analog" || pin <= 10) &&
+          (mode !== "touch" || pin <= 14)
+        );
+      }
+      function showPage(next) {
+        page = next;
+        $("openLogic").hidden = next !== "saved";
+        $("add").hidden = next !== "saved" && next !== "map";
+        $("notice").hidden = next === "scope";
+        for (const [section, nav] of [
+          ["saved", "navSaved"],
+          ["map", "navMap"],
+          ["wireless", "navWireless"],
+          ["scope", "navScope"],
+          ["motion", "navMotion"],
+          ["plc", "navPlc"],
+          ["projects", "navProjects"],
+        ]) {
+          const visible = section === next;
+          $(section).hidden = !visible;
+          if (visible) {
+            $(nav).setAttribute("aria-current", "page");
+            $("heading").textContent = $(nav).textContent;
+          } else $(nav).removeAttribute("aria-current");
+        }
+        if (next === "map") drawMap();
+        if (next === "wireless") renderRadio();
+        if (next === "scope") renderScope();
+        if (next === "motion") renderMotion();
+        if (next === "plc") renderPlc();
+        if (next === "projects") renderProjects();
+      }
+      function radioTable(kind, rows) {
+        const table = el("table", "radio-results");
+        table.setAttribute(
+          "aria-label",
+          kind === "wifi" ? "Wi-Fi scan results" : "Bluetooth LE scan results",
+        );
+        const headings =
+          kind === "wifi" ? ["Network", "Channel", "Signal"] : ["Advertised name", "Signal"];
+        const header = table.createTHead().insertRow();
+        for (const label of headings) {
+          const th = el("th", "", label);
+          th.scope = "col";
+          header.append(th);
+        }
+        const body = table.createTBody();
+        for (const item of rows) {
+          const row = body.insertRow();
+          row.insertCell().textContent =
+            item.name || (kind === "wifi" ? "Unnamed network" : "Unnamed advertiser");
+          if (kind === "wifi") row.insertCell().textContent = item.channel;
+          row.insertCell().textContent = item.rssi == null ? "Unavailable" : item.rssi + " dBm";
+        }
+        return table;
+      }
+      function renderRadio() {
+        const busy = radio && (radio.wifi.status === "scanning" || radio.ble.status === "scanning");
+        for (const [kind, buttonId] of [
+          ["wifi", "scanWifi"],
+          ["ble", "scanBle"],
+        ]) {
+          $(buttonId).disabled = !online || !radio || submittingScan || busy;
+          const report = radio?.[kind];
+          let message = preview
+            ? "Available on the board’s Wi-Fi."
+            : !online
+              ? "Board disconnected."
+              : "Reading radio status…";
+          if (online && report) {
+            if (report.status === "idle") message = "Ready to scan.";
+            if (report.status === "scanning") message = "Listening…";
+            if (report.status === "error") message = report.error;
+            if (report.status === "done") {
+              const count = report.rows.length;
+              const units = kind === "wifi" ? "network" : "advertiser";
+              message = count
+                ? count +
+                  " " +
+                  units +
+                  (count === 1 ? "" : "s") +
+                  (report.limited ? " shown (list full)." : " found.")
+                : "No " + units + "s heard during this scan.";
+            }
+          }
+          const status = $(kind + "Status");
+          if (status.textContent !== message) status.textContent = message;
+          if (drawnRadio !== radio) {
+            const target = $(kind + "Rows");
+            target.replaceChildren();
+            if (report?.rows.length) target.append(radioTable(kind, report.rows));
+          }
+        }
+        drawnRadio = radio;
+      }
+      async function scanRadio(kind) {
+        if (!online || submittingScan) return;
+        submittingScan = true;
+        renderRadio();
+        try {
+          await command({ op: "scan", kind });
+        } finally {
+          submittingScan = false;
+          renderRadio();
+        }
+      }
+      function drawMap() {
+        $("pins").replaceChildren(
+          ...pins.map((pin, i) => {
+            const assigned = state.controls.find((c) => c.pin === pin),
+              reason = reserve(pin);
+            const b = button(
+              typeof pin === "number" ? "GPIO " + pin : pin,
+              "pin " +
+                (reason ? "reserved" : assigned ? "assigned" : "") +
+                (selected === i ? " selected" : ""),
+              () => {
+                selected = i;
+                drawMap();
+              },
+            );
+            b.setAttribute(
+              "aria-label",
+              b.textContent + ", " + (reason || assigned?.name || "available"),
+            );
+            return b;
+          }),
+        );
+        if (selected < 0) return;
+        const pin = pins[selected],
+          assigned = state.controls.find((c) => c.pin === pin),
+          reason = reserve(pin);
+        $("pinTitle").textContent = typeof pin === "number" ? "GPIO " + pin : pin;
+        $("pinInfo").textContent =
+          reason ||
+          (assigned
+            ? "Assigned to " + assigned.name + "."
+            : "Digital input, output and PWM" +
+              (pin <= 10 ? ", ADC1 analog input" : "") +
+              (pin <= 14 ? ", capacitive touch" : "") +
+              ".");
+        const action = $("pinAction");
+        action.hidden = !!reason;
+        action.textContent = assigned ? "View saved control" : "Add control on this pin";
+        action.onclick = () => {
+          if (assigned) {
+            showPage("saved");
+            $("c" + assigned.id)?.scrollIntoView({ block: "center" });
+          } else openForm(pin);
+        };
+      }
+      function formModes(preferred) {
+        const m = $("mode").value,
+          out = outputs.includes(m),
+          old = preferred ?? Number($("pin").value);
+        $("hzField").hidden = !isPwm(m);
+        $("hz").disabled = !isPwm(m);
+        $("pullField").hidden = m !== "input";
+        $("lossField").hidden = !out;
+        $("invertField").hidden = !out;
+        $("motorHint").hidden = m !== "motor";
+        $("loss").disabled = m === "momentary";
+        $("mode").disabled =
+          $("pin").disabled =
+          $("pull").disabled =
+          $("invert").disabled =
+            !!editing;
+        const free = pins
+          .filter(
+            (p) => capable(p, m) && !state.controls.some((c) => c.pin === p && c.id !== editing),
+          )
+          .sort((a, b) => a - b);
+        $("pin").replaceChildren(...free.map((p) => new Option("GPIO " + p, p)));
+        if (free.includes(old)) $("pin").value = old;
+        $("save").disabled = !online || !state.storage || !free.length;
+      }
+      function openForm(pin, control) {
+        editing = control?.id || 0;
+        $("form").reset();
+        $("dialogTitle").textContent = editing ? "Control settings" : "Add control";
+        if (control) {
+          $("name").value = control.name;
+          $("mode").value = control.mode;
+          $("loss").value = control.stop;
+          $("hz").value = control.hz;
+          $("pull").value = control.pull;
+          $("invert").checked = !!control.inverted;
+        }
+        $("formError").textContent = preview ? "Preview only. Connect to the board to save." : "";
+        formModes(pin);
+        $("dialog").showModal();
+        $("name").focus();
+      }
+      function unit(c) {
+        return isPwm(c.mode)
+          ? "%"
+          : c.mode === "analog"
+            ? "mV"
+            : c.mode === "touch"
+              ? "counts"
+              : "";
+      }
+      function output(c, v) {
+        return command({ op: "set", id: c.id, value: v });
+      }
+      function dutyPercent(ticks, steps) {
+        return Number((100 * ticks / steps).toFixed(5));
+      }
+      let logicTarget;
+      function updateLogicPicker(rebuild) {
+        const select = $("logicOutput");
+        if (rebuild) {
+          const selectedId = select.value;
+          select.replaceChildren();
+          for (const c of state.controls.filter(c => outputs.includes(c.mode)))
+            select.add(new Option(c.name + " · GPIO " + c.pin, c.id));
+          if (Array.from(select.options).some(o => o.value === selectedId)) select.value = selectedId;
+        }
+        const hasOutputs = select.options.length > 0;
+        $("logicOutputField").hidden = !online || !hasOutputs;
+        $("logicEdit").hidden = !online || !hasOutputs;
+        $("logicAdd").hidden = !online || hasOutputs || !state.storage;
+        $("logicBoardLink").hidden = !preview;
+        const message = preview ? "Join the S3-Workbench Wi-Fi to edit the rules saved on your board."
+          : !online ? "Waiting for the board connection."
+          : hasOutputs ? ""
+          : "Add a switch, momentary button, PWM slider, or motor output to give it a logic rule.";
+        $("logicPickerMessage").textContent = message;
+        $("logicPickerMessage").hidden = !message;
+      }
+      $("openLogic").onclick = () => {
+        updateLogicPicker(true);
+        $("logicPicker").showModal();
+      };
+      $("closeLogicPicker").onclick = () => $("logicPicker").close();
+      $("logicAdd").onclick = () => { $("logicPicker").close(); openForm(); };
+      $("logicPickerForm").onsubmit = event => {
+        event.preventDefault();
+        const c = state.controls.find(c => c.id === Number($("logicOutput").value));
+        if (!online || !c || !outputs.includes(c.mode)) return;
+        $("logicPicker").close();
+        editLogic(c);
+      };
+      function logicField(label, input) {
+        const field = el("label", "field", label);
+        field.append(input);
+        return field;
+      }
+      function conditionEditor(key, title, initial) {
+        const section = el("fieldset"), op = el("select");
+        section.append(el("legend", "", title));
+        for (const [i, label] of ["None", "Single source", "AND", "OR", "XOR"].entries())
+          op.add(new Option(label, i));
+        op.value = initial[0];
+        op.id = key + "Op";
+        section.append(logicField("Operation", op));
+        const terms = [];
+        for (let i = 0; i < 2; ++i) {
+          const row = el("div", "pair"), source = el("select"), compare = el("select"), threshold = el("input");
+          source.add(new Option("Onboard BOOT button", 0));
+          for (const c of state.controls.filter(c => c.id !== logicTarget.id))
+            source.add(new Option(c.name + " · GPIO " + c.pin, c.pin));
+          source.value = initial[1+3*i] ?? 0;
+          if (source.selectedIndex < 0) source.selectedIndex = 0;
+          threshold.type = "number"; threshold.min = 0; threshold.max = 4294967295; threshold.step = 1;
+          threshold.value = initial[3+3*i] ?? 0;
+          const thresholdField = logicField("Threshold", threshold);
+          const updateSource = (negate) => {
+            const c = state.controls.find(c => c.pin === Number(source.value));
+            const numeric = c && ["analog", "touch"].includes(c.mode);
+            compare.replaceChildren(new Option(numeric ? "Above" : "Active / HIGH", 0),
+                                    new Option(numeric ? "At or below" : "NOT active / LOW", 1));
+            compare.value = negate;
+            thresholdField.hidden = !numeric;
+            if (numeric) thresholdField.firstChild.textContent = c.mode === "analog" ? "Threshold (mV)" : "Threshold (touch counts)";
+            else threshold.value = 0;
+            threshold.disabled = !numeric || row.hidden;
+          };
+          source.onchange = () => updateSource(0);
+          row.append(logicField("Source " + (i ? "B" : "A"), source), logicField("Condition", compare), thresholdField);
+          section.append(row);
+          updateSource(initial[2+3*i] ?? 0);
+          terms.push({row,source,compare,threshold,thresholdField});
+        }
+        function update() {
+          terms.forEach((t,i) => {
+            t.row.hidden = Number(op.value) < i+1;
+            t.threshold.disabled = t.row.hidden || t.thresholdField.hidden;
+          });
+          if (key === "drive") {
+            $("autoDutyField").hidden = !Number(op.value) || !isPwm(logicTarget.mode);
+            $("autoDuty").disabled = $("autoDutyField").hidden;
+          }
+        }
+        op.onchange = update; update();
+        $("logicFields").append(section);
+        return () => [op.value, ...terms.filter(t => !t.row.hidden)
+          .flatMap(t => [t.source.value,t.compare.value,t.threshold.disabled ? 0 : t.threshold.value])].join(",");
+      }
+      function editLogic(c) {
+        logicTarget = c;
+        $("logicTitle").textContent = c.name + " logic";
+        $("logicError").textContent = "";
+        $("logicFields").replaceChildren();
+        $("autoDuty").value = c.autoPct || 50;
+        $("autoDutyField").hidden = $("autoDuty").disabled = true;
+        const gate = conditionEditor("gate", "Enable condition", c.gate ?? [0]);
+        const drive = c.mode === "momentary" ? () => "0" :
+          conditionEditor("drive", "Automatic command", c.drive ?? [0]);
+        $("logicSave").disabled = !online;
+        $("logicForm").onsubmit = async event => {
+          event.preventDefault();
+          $("logicSave").disabled = true;
+          const ok = await command({op:"logic", id:c.id, gate:gate(), drive:drive(), percent:$("autoDuty").value});
+          if (ok) $("logicDialog").close();
+          else if (!$("logicError").textContent) $("logicError").textContent = "Could not save logic. Check the connection.";
+          $("logicSave").disabled = !online;
+        };
+        $("logicDialog").showModal();
+      }
+      $("logicCancel").onclick = () => $("logicDialog").close();
+      // Veraxis Mk6, www/index.html, composeDeclination(): its p=2 case sums
+      // squared distances. Divide by sample count before taking the root so
+      // the result is an RMS distance in the original input units.
+      function rmsDistance(values, reference) {
+        const sum = values.reduce((total, value) => total + (value - reference) ** 2, 0);
+        return Math.sqrt(sum / values.length);
+      }
+      function meanOf(values) {
+        return values.reduce((sum, value) => sum + value, 0) / values.length;
+      }
+      function readBaseline(key) {
+        try {
+          const b = JSON.parse(localStorage.getItem(key));
+          if (Number.isFinite(b?.mean) && Number.isFinite(b?.spread) && b.spread >= 0) return b;
+        } catch {}
+        return null;
+      }
+      function recordReadings(fresh) {
+        const now = performance.now();
+        const interrupted = !online || fresh.boot !== state.boot || now - lastSnapshotAt > 3000;
+        lastSnapshotAt = now;
+        for (const [id, trace] of traces) {
+          if (!fresh.controls.some((c) => c.id === id)) {
+            traces.delete(id);
+            if (fresh.boot === state.boot) {
+              try { localStorage.removeItem(trace.key); } catch {}
+            }
+          } else if (interrupted) trace.values.length = 0;
+        }
+        for (const c of fresh.controls) {
+          if (c.mode !== "analog" && c.mode !== "touch") continue;
+          const key = `s3wb.baseline.v1.${c.id}.${c.pin}.${c.mode}`;
+          let trace = traces.get(c.id);
+          if (trace?.key !== key) {
+            trace = { key, values: [], baseline: readBaseline(key) };
+            traces.set(c.id, trace);
+          }
+          if (!Number.isFinite(c.value)) {
+            trace.values.length = 0;
+            continue;
+          }
+          trace.values.push(c.value);
+          if (trace.values.length > 48) trace.values.shift();
+        }
+      }
+      function setBaseline(id, clear) {
+        const trace = traces.get(id);
+        if (!online || !trace) return;
+        if (clear) trace.baseline = null;
+        else {
+          const values = trace.values.slice(-baselineWindow);
+          if (values.length < baselineWindow || performance.now() - lastSnapshotAt > 3000) return;
+          const mean = meanOf(values);
+          trace.baseline = { mean, spread: rmsDistance(values, mean) };
+          trace.values.length = 0;
+        }
+        try {
+          if (clear) localStorage.removeItem(trace.key);
+          else localStorage.setItem(trace.key, JSON.stringify(trace.baseline));
+        } catch {
+          toast("Browser storage unavailable. This change applies to this tab only.");
+        }
+        render();
+      }
+      function drawBaseline(card, c, trace) {
+        const samples = trace.values.slice(-baselineWindow);
+        const b = trace.baseline;
+        const ready = online && samples.length === baselineWindow;
+        const save = card.querySelector(".baseline-save");
+        save.textContent = b ? "Replace baseline" : "Save baseline";
+        save.disabled = !ready;
+        card.querySelector(".baseline-clear").hidden = !b;
+        const measurement = (v) => v.toFixed(1) + " " + unit(c);
+        card.querySelector(".baseline-reference").textContent = b
+          ? `Baseline mean ${measurement(b.mean)} · RMS spread ${measurement(b.spread)}`
+          : "";
+        const result = card.querySelector(".baseline-result");
+        if (!online) result.textContent = "Waiting for live readings.";
+        else if (!ready) result.textContent = `Collecting readings · ${samples.length}/${baselineWindow}`;
+        else {
+          const mean = meanOf(samples);
+          const shift = b ? mean - b.mean : 0;
+          result.textContent = b
+            ? `Mean shift ${shift > 0 ? "+" : ""}${measurement(shift)} · RMS spread ${measurement(rmsDistance(samples, mean))} · RMS deviation ${measurement(rmsDistance(samples, b.mean))}`
+            : `Last ${baselineWindow} readings · mean ${measurement(mean)} · RMS spread ${measurement(rmsDistance(samples, mean))}`;
+        }
+      }
+      function makeCard(c) {
+        const a = el("article", "card");
+        a.id = "c" + c.id;
+        const top = el("div", "card-top");
+        top.append(el("h3", "name", c.name), el("span", "tag", (c.plcOwned ? "PLC · " : "") + "GPIO " + c.pin));
+        const stage = el("div", "stage");
+        stage.append(el("span", "reading"), el("span", "unit", c.value === null ? "" : isPwm(c.mode) ? "% duty" : unit(c)));
+        a.append(top, stage);
+        const bottom = el("div", "card-bottom");
+        if (c.mode === "switch") {
+          for (const [label, v] of [
+            ["Off", 0],
+            ["On", 1],
+          ])
+            bottom.append(button(label, "secondary", () => output(c, v)));
+        }
+        if (c.mode === "momentary") {
+          const b = el("button", "action hold", "Hold to activate");
+          const down = () => {
+            if (held || !online) return;
+            held = c.id;
+            output(c, 1);
+          };
+          b.onpointerdown = (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            b.setPointerCapture(e.pointerId);
+            down();
+          };
+          b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => releaseHeld(c.id);
+          b.onkeydown = (e) => {
+            if ([" ", "Enter"].includes(e.key)) {
+              e.preventDefault();
+              if (!e.repeat) down();
+            }
+          };
+          b.onkeyup = (e) => {
+            if ([" ", "Enter"].includes(e.key)) {
+              e.preventDefault();
+              releaseHeld(c.id);
+            }
+          };
+          b.onblur = () => releaseHeld(c.id);
+          bottom.append(b);
+        }
+        if (isPwm(c.mode)) {
+          const s = el("input");
+          s.type = "range";
+          s.min = 0;
+          s.max = c.steps ?? 100;
+          s.value = c.ticks ?? c.value;
+          s.setAttribute("aria-label", c.name + " duty cycle");
+          s.oninput = () => {
+            s.dataset.drag = "1";
+            const pct = dutyPercent(Number(s.value), Number(s.max));
+            a.querySelector(".reading").textContent = pct;
+            s.setAttribute("aria-valuetext", pct + "%");
+          };
+          s.onchange = () => {
+            delete s.dataset.drag;
+            if (c.steps) command({ op: "set", id: c.id, hz: c.hz, ticks: Number(s.value) });
+            else output(c, Number(s.value));
+          };
+          s.onblur = () => {
+            delete s.dataset.drag;
+          };
+          bottom.append(s);
+          if (c.steps) {
+            for (const [mark, change] of [["−", -1], ["+", 1]]) {
+              const step = button(mark, "tiny duty-step", () => {
+                const ticks = Math.max(0, Math.min(c.steps, Number(s.value) + change));
+                s.value = ticks;
+                s.oninput();
+                s.onchange();
+              });
+              step.setAttribute("aria-label", (change < 0 ? "Decrease " : "Increase ") + c.name + " by one duty step");
+              bottom.append(step);
+            }
+          }
+          bottom.append(button("Stop", "tiny", () => output(c, 0)));
+        }
+        if (c.mode === "analog" || c.mode === "touch") {
+          const chart = el("canvas", "chart");
+          chart.width = 320;
+          chart.height = 28;
+          chart.setAttribute("aria-label", "Recent samples");
+          a.append(chart);
+        }
+        a.append(bottom);
+        const details = el("details"),
+          title = el(
+            "summary",
+            "",
+            modeNames[c.mode] + (isPwm(c.mode) ? " · " + c.hz + " Hz" : ""),
+          );
+        const info = el(
+          "p",
+          "micro",
+          outputs.includes(c.mode)
+            ? (c.stop ? "Stops on connection loss" : "Holds on connection loss") +
+                " · " +
+                (c.inverted ? "active low" : "active high")
+            : c.mode === "input"
+              ? ["Floating input", "Internal pull-up", "Internal pull-down"][c.pull]
+              : "Live measurement",
+        );
+        const tools = el("div", "row control-tools");
+        if (isPwm(c.mode) && c.steps)
+          info.append(document.createTextNode(" · Timer " + c.timerHz.toLocaleString() + " Hz · " +
+            Math.log2(c.steps) + "-bit duty · " + dutyPercent(1, c.steps) + "% per step"));
+        tools.append(
+          button("Move up", "tiny", () => command({ op: "move", id: c.id, dir: "up" })),
+          button("Move down", "tiny", () => command({ op: "move", id: c.id, dir: "down" })),
+          button("Settings", "tiny", () => openForm(c.pin, c)),
+          button("Remove", "tiny", () => {
+            if (confirm("Remove " + c.name + " from this board?"))
+              command({ op: "remove", id: c.id });
+          }),
+        );
+        details.append(title);
+        if (c.mode === "analog" || c.mode === "touch") {
+          const actions = el("div", "row");
+          actions.append(
+            button("Save baseline", "tiny baseline-save", () => setBaseline(c.id, false)),
+            button("Clear baseline", "tiny baseline-clear", () => setBaseline(c.id, true)),
+          );
+          details.append(el("p", "micro baseline-reference"), el("p", "micro baseline-result"), actions);
+        } else details.append(info);
+        details.append(tools);
+        if (outputs.includes(c.mode)) {
+          bottom.append(button("Edit logic", "tiny", () => editLogic(c)));
+          if (c.gate?.[0] || c.drive?.[0]) {
+            a.append(el("p", "micro logic-status"));
+            if (c.drive?.[0]) a.append(button("Arm automatic", "tiny arm-logic", () => command({op:"arm",id:c.id})));
+          }
+        }
+        a.append(details);
+        return a;
+      }
+      function render() {
+        if (page === "motion") renderMotion();
+        if (page === "projects") renderProjects();
+        if (page === "plc") renderPlc();
+        if (page === "scope") renderScope();
+        if (page === "wireless") renderRadio();
+        $("connection").classList.toggle("online", online);
+        $("linkText").textContent = preview
+          ? "Local preview"
+          : online
+            ? "Connected"
+            : "Disconnected";
+        $("notice").textContent = preview
+          ? "Local preview. Hardware controls become available on the board’s Wi-Fi."
+          : !online
+            ? "Waiting for the board. Readings may be stale."
+            : !state.storage
+              ? "Board storage is unavailable. Saved controls cannot be changed."
+              : "";
+        $("rgbPin").textContent = "GPIO " + state.rgbPin;
+        if (document.activeElement !== $("rgbSelect") && !$("rgbSelect").dataset.dirty)
+          $("rgbSelect").value = state.rgbPin;
+        const hex = "#" + state.color.toString(16).padStart(6, "0");
+        $("lamp").style.background = online ? hex : "#80877d";
+        $("colorText").textContent = online ? hex.toUpperCase() : "—";
+        if (online && document.activeElement !== $("picker")) $("picker").value = hex;
+        $("key").classList.toggle("on", online && state.pressed);
+        $("bootText").textContent = online ? (state.pressed ? "Pressed" : "Released") : "—";
+        $("pressCount").textContent = online
+          ? state.presses + " presses since startup"
+          : "Press count unavailable";
+        $("empty").hidden = state.controls.length > 0;
+        $("count").textContent = String(state.controls.length);
+        for (const n of [...$("colors").children, $("rgbApply"), $("rgbSelect")])
+          n.disabled = !online;
+        const key = JSON.stringify([
+          state.boot,
+          state.rgbPin,
+          state.plcPins,
+          state.motion?.mode, state.motion?.first, state.motion?.second,
+          ...state.controls.map((c) => [c.id, c.name, c.stop, c.hz, c.timerHz, c.plcOwned, c.gate, c.drive, c.autoPct]),
+        ]);
+        if ($("logicPicker").open) updateLogicPicker(key !== layoutKey);
+        if (key !== layoutKey) {
+          layoutKey = key;
+          releaseHeld();
+          $("cards").replaceChildren(...state.controls.map(makeCard));
+          if (page === "map") drawMap();
+          if ($("dialog").open) formModes();
+        }
+        for (const [i, c] of state.controls.entries()) {
+          const a = $("c" + c.id),
+            slider = a.querySelector("input[type=range]");
+          if (!slider?.dataset.drag) {
+            a.querySelector(".reading").textContent = !online
+              ? "—"
+              : c.value === null ? "Scope input"
+              : isPwm(c.mode) || ["analog", "touch"].includes(c.mode)
+                ? c.value
+                : c.mode === "input"
+                  ? c.value
+                    ? "HIGH"
+                    : "LOW"
+                  : c.value
+                    ? "On"
+                    : "Off";
+            if (slider) {
+              slider.value = c.ticks ?? c.value;
+              const pct = dutyPercent(Number(slider.value), Number(slider.max));
+              slider.setAttribute("aria-valuetext", pct + "%");
+              if (online) a.querySelector(".reading").textContent = pct;
+            }
+          }
+          for (const n of a.querySelectorAll("button,input")) n.disabled = !online;
+          const logicStatus = a.querySelector(".logic-status");
+          if (logicStatus) {
+            const status = [];
+            if (c.gate?.[0]) status.push("Enable condition " + (c.gateOpen ? "true" : "false"));
+            if (c.drive?.[0]) status.push("Automatic " + (c.armed ? "armed" : "disarmed"),
+                                         "trigger " + (c.triggered ? "true" : "false"));
+            logicStatus.textContent = online ? status.join(" · ") : "Waiting for board";
+            const arm = a.querySelector(".arm-logic");
+            if (arm) {
+              arm.textContent = c.armed && c.manual ? "Resume automatic" : "Arm automatic";
+              arm.disabled = !online || (!!c.armed && !c.manual) || c.busy;
+            }
+          }
+          if (c.busy) {
+            const start =
+              a.querySelector(".hold") ||
+              slider ||
+              a.querySelector(".card-bottom button:nth-child(2)");
+            if (start) start.disabled = true;
+            for (const step of a.querySelectorAll(".duty-step")) step.disabled = true;
+          }
+          const order = a.querySelectorAll(".control-tools button");
+          order[0].disabled = !online || !i;
+          order[1].disabled = !online || i === state.controls.length - 1;
+          const canvas = a.querySelector("canvas");
+          if (canvas) {
+            const trace = traces.get(c.id);
+            drawBaseline(a, c, trace);
+            const values = trace.values;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, 320, 28);
+            if (!online || !values.length) continue;
+            const min = Math.min(...values),
+              span = Math.max(1, Math.max(...values) - min);
+            ctx.beginPath();
+            values.forEach((v, j) => {
+              const x = (j * 319) / 47,
+                y = 26 - ((v - min) * 24) / span;
+              if (!j) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = "#507145";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
+      async function request(path, params) {
+        const abort = new AbortController(),
+          timer = setTimeout(() => abort.abort(), path === "project" ? 8000 : 1900);
+        try {
+          const opts = { cache: "no-store", signal: abort.signal };
+          if (params) {
+            opts.method = "POST";
+            opts.body = new URLSearchParams(params);
+            opts.headers = { "X-Workbench-Boot": state.boot, "X-Workbench-Client": String(client) };
+          }
+          const response = await fetch("/api/" + path, opts),
+            data = await response.json();
+          if (!response.ok) {
+            const err = new Error(data.error || "Board rejected command");
+            err.status = response.status;
+            throw err;
+          }
+          return data;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      function lost() {
+        if (online) ++epoch;
+        online = false;
+        held = 0;
+        render();
+      }
+      async function refresh() {
+        try {
+          const args = { held };
+          if (page === "wireless") {
+            args.panel = "wireless";
+            args.revision = radio?.revision ?? 0;
+          } else if (page === "scope") {
+            args.panel = "scope";
+            args.revision = scopeData?.revision ?? 0;
+          } else if (page === "plc") {
+            args.panel = "plc";
+            args.revision = plcData?.revision ?? 0;
+          }
+          const fresh = online ? await request("live", args) : await request("state");
+          recordReadings(fresh);
+          if (fresh.boot !== state.boot) { radio = null; scopeData = null; resetPlcView(); }
+          if (fresh.plc) acceptPlc(fresh.plc);
+          if (fresh.scope) scopeData = fresh.scope;
+          if (fresh.wireless) radio = fresh.wireless;
+          state = fresh;
+          online = true;
+          render();
+        } catch (e) {
+          lost();
+        }
+      }
+      function command(params, fromDialog = false) {
+        if (!online) return Promise.resolve(false);
+        const started = performance.now(),
+          generation = epoch;
+        return enqueue(async () => {
+          if (!online || generation !== epoch || performance.now() - started > 1800) return false;
+          if (
+            params.op === "set" &&
+            params.value === 1 &&
+            state.controls.some((c) => c.id === params.id && c.mode === "momentary") &&
+            held !== params.id
+          )
+            return false;
+          try {
+            await request("control", params);
+            await refresh();
+            return true;
+          } catch (e) {
+            if (!e.status) lost();
+            if (params.op === "logic") $("logicError").textContent = e.message;
+            else if (fromDialog) $("formError").textContent = e.message;
+            else if (params.op === "capture" || params.op === "loopback") scopeError = e.message;
+            else toast(e.message);
+            return false;
+          }
+        });
+      }
+      function releaseHeld(id = held) {
+        if (!held || held !== id) return;
+        held = 0;
+        command({ op: "set", id, value: 0 });
+      }
+      async function poll() {
+        await enqueue(refresh);
+        setTimeout(poll, 550);
+      }
+      $("navSaved").onclick = () => showPage("saved");
+      $("navMap").onclick = () => showPage("map");
+      $("navWireless").onclick = () => showPage("wireless");
+      $("navScope").onclick = () => showPage("scope");
+      $("navMotion").onclick = () => showPage("motion");
+      $("navPlc").onclick = () => showPage("plc");
+      $("navProjects").onclick = () => showPage("projects");
+      let review=null, projectBusy=false, nameBoot="", shareFile=null;
+      function renderProjects() {
+        if (nameBoot !== state.boot) {
+          nameBoot=state.boot;
+          $("projectName").value=state.projectName || "Bench project";
+          review=null; shareFile=null;
+        }
+        $("currentProject").textContent=online ? "On this board · "+(state.projectName || "Bench project") : "Connect to the board’s Wi-Fi.";
+        const ready=online && state.storage && !projectBusy;
+        $("projectSave").disabled=!ready || plcDirty;
+        $("projectPreview").disabled=!ready || !$("projectFile").files.length;
+        $("projectFile").disabled=projectBusy;
+        $("projectExample").disabled=$("projectMotionExample").disabled=!ready;
+        $("projectCancel").disabled=projectBusy;
+        $("projectShare").hidden=!shareFile;
+        $("projectReview").hidden=!review;
+        if (plcDirty) $("projectStatus").textContent="Save or discard your PLC draft in PLC Mode first.";
+        else if ($("projectStatus").textContent==="Save or discard your PLC draft in PLC Mode first.") $("projectStatus").textContent="";
+        if (!review) return;
+        const stale=review.boot!==state.boot || review.revision!==state.projectRevision;
+        $("projectReplace").textContent=stale ? "The saved bench changed. Preview the file again."
+          : !state.projectIdle ? "Select PLC STOP and stop or disarm the saved outputs to continue."
+          : "Opening this file replaces the saved controls and ladder on this board. The PLC opens in STOP and outputs start inactive.";
+        $("projectOpen").disabled=!ready || !state.projectIdle || plcDirty || stale;
+      }
+      async function projectAction(fn) {
+        if (projectBusy || !online) return;
+        projectBusy=true; $("projectStatus").textContent=""; renderProjects();
+        try { await enqueue(fn); }
+        catch (e) { $("projectStatus").textContent=e.message; }
+        finally { projectBusy=false; renderProjects(); }
+      }
+      $("projectSave").onclick=()=>projectAction(async()=>{
+        const project=await request("project",{action:"export",name:$("projectName").value.trim()});
+        const fileName=(project.name.replace(/[^\p{L}\p{N}._ -]+/gu,"-").slice(0,64) || "bench")+".s3bench";
+        const contents=JSON.stringify(project)+"\n";
+        const blob=new Blob([contents],{type:"application/json"});
+        const url=URL.createObjectURL(blob), link=document.createElement("a");
+        link.download=fileName; link.href=url; document.body.append(link); link.click(); link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        shareFile=null;
+        if (navigator.canShare && typeof File!=="undefined") {
+          const file=new File([contents],fileName,{type:"application/json"});
+          if (navigator.canShare({files:[file]})) shareFile=file;
+        }
+        $("projectStatus").textContent="Saved "+fileName+". You can send it from your downloads.";
+      });
+      $("projectShare").onclick=async()=>{
+        try { if (shareFile) await navigator.share({files:[shareFile]}); }
+        catch (e) { if(e.name!=="AbortError") $("projectStatus").textContent=e.message; }
+      };
+      $("projectFile").onchange=()=>{review=null;$("projectStatus").textContent="";renderProjects();};
+      $("projectCancel").onclick=()=>{review=null;$("projectStatus").textContent="";renderProjects();};
+      function previewProject(example) {
+        return projectAction(async()=>{
+          review=null; renderProjects();
+          let raw;
+          if(example) raw=JSON.stringify(await request("project",{action:example}));
+          else {
+            const file=$("projectFile").files[0];
+            if(!file || file.size>16384) throw new Error("Choose a project file of up to 16 KiB.");
+            raw=await file.text();
+          }
+          const meta=await request("project",{action:"preview",file:raw});
+          const project=JSON.parse(raw);
+          $("projectReviewName").textContent=project.name;
+          $("projectCounts").textContent=project.controls.length+" saved controls · "+meta.tags+" PLC tags · "+meta.rungs+" rungs";
+          const details=$("projectDetails");details.replaceChildren();
+          const add=text=>details.append(el("li","",text));
+          add("Onboard RGB · GPIO "+project.rgbPin);
+          if(project.motion) {
+            const m=project.motion;
+            add((m.mode==="stepDir" ? "STEP / DIR" : "Quadrature A / B")+" · GPIO "+m.first+" / "+m.second+
+              " · "+m.steps+" increments at "+m.rate+"/s");
+            if(m.stepsPerMm!==undefined) add(m.stepsPerMm+" increments/mm · acceleration "+m.accel+" · deceleration "+m.decel+" increments/s²");
+          }
+          for(const c of project.controls) {
+            const rules=[c.gate[0] && "enable rule",c.drive[0] && "automatic rule"].filter(Boolean);
+            add("GPIO "+c.pin+" · "+c.name+" · "+c.mode+(isPwm(c.mode)?" · "+c.hz+" Hz":"")+(rules.length?" · "+rules.join(", "):""));
+          }
+          for(const t of decodeProgram(project.ladder).tags) if(t.pin) add("PLC "+t.name+" · GPIO "+t.pin+" · "+plcKinds[t.kind]);
+          if(meta.probe) add("Feedback capture · GPIO "+meta.probe);
+          review={raw,boot:state.boot,revision:meta.revision};
+          $("projectStatus").textContent="Preview ready.";
+        });
+      }
+      $("projectPreview").onclick=()=>previewProject(false);
+      $("projectExample").onclick=()=>previewProject("example");
+      $("projectMotionExample").onclick=()=>previewProject("motionExample");
+      $("projectOpen").onclick=()=>projectAction(async()=>{
+        if (!review || review.boot!==state.boot || plcDirty) throw new Error("Preview this project again.");
+        const name=$("projectReviewName").textContent;
+        await request("project",{action:"open",revision:review.revision,file:review.raw});
+        review=null; shareFile=null; held=0; ++epoch; online=false; traces.clear(); layoutKey="";
+        await refresh();
+        $("projectStatus").textContent="Opened "+name+" in STOP.";
+      });
+      let motionBindingKey = "", motionOptionsKey = "", motionBusy = false;
+      function renderMotion() {
+        const m = state.motion;
+        const enabled = m && m.mode !== "off";
+        const key = JSON.stringify([state.boot,m?.mode,m?.first,m?.second,m?.rate,m?.steps,m?.stepsPerMm,m?.accel,m?.decel]);
+        const select1 = $("motionFirst"), select2 = $("motionSecond");
+        const free = pins.filter(p => typeof p === "number" && (!reserve(p) || reserve(p) === "Assigned to Motion") &&
+          !state.controls.some(c => c.pin === p));
+        const optionsKey = free.join(",");
+        if (motionOptionsKey !== optionsKey) {
+          for (const select of [select1,select2]) {
+            const old = select.value;
+            select.replaceChildren(new Option("Choose GPIO",""), ...free.map(p => new Option("GPIO " + p,p)));
+            select.value = free.includes(Number(old)) ? old : "";
+          }
+          motionOptionsKey = optionsKey;
+        }
+        if (motionBindingKey !== key) {
+          $("motionMode").value = enabled ? m.mode : "stepDir";
+          select1.value = enabled ? String(m.first) : "";
+          select2.value = enabled ? String(m.second) : "";
+          $("motionSteps").value = m?.steps ?? 200;
+          $("motionRate").value = m?.rate ?? 100;
+          $("motionScale").value = m?.stepsPerMm ?? 100;
+          $("motionAccel").value = enabled ? m.accel ?? 0 : 1000;
+          $("motionDecel").value = enabled ? m.decel ?? 0 : 1000;
+          motionBindingKey = key;
+        }
+        const mode = $("motionMode").value, ab = mode === "quadrature";
+        $("motionLabel1").textContent = ab ? "Phase A pin" : "STEP pin";
+        $("motionLabel2").textContent = ab ? "Phase B pin" : "DIR pin";
+        $("motionCountLabel").textContent = ab ? "A/B transitions per move" : "Pulses per move";
+        $("motionRateLabel").textContent = ab ? "Transitions per second" : "Pulses per second";
+        $("motionScaleLabel").textContent = ab ? "A/B transitions per mm" : "Steps per mm";
+        $("motionHelp").textContent = ab ?
+          "Forward A/B cycles 00 → 01 → 11 → 10. Four transitions make one cycle. Stop holds the last levels." :
+          "Use 3.3 V compatible STEP and DIR inputs on a powered driver. Forward sets DIR low. Each pulse commands one driver step or microstep.";
+        const editable = online && !!m && !motionBusy && !m.moving && !m.plcOwned;
+        const valid = select1.value && select2.value && select1.value !== select2.value &&
+          ["motionSteps","motionRate","motionScale","motionAccel","motionDecel"].every(id => $(id).value !== "" && $(id).validity.valid);
+        const bound = enabled && mode === m.mode && Number(select1.value) === m.first && Number(select2.value) === m.second;
+        for (const id of ["motionMode","motionFirst","motionSecond","motionSteps","motionRate","motionScale","motionAccel","motionDecel","motionMm"]) $(id).disabled = !editable;
+        $("motionSave").disabled = !editable || !valid || !state.storage;
+        $("motionClear").disabled = !editable || !enabled || !state.storage;
+        const profileSaved=bound && +$("motionScale").value===m.stepsPerMm && +$("motionAccel").value===m.accel && +$("motionDecel").value===m.decel;
+        $("motionForward").disabled = $("motionReverse").disabled = !editable || !valid || !profileSaved;
+        const positioned=editable && profileSaved && valid && +$("motionRate").value===m.rate;
+        $("motionRelative").disabled=!positioned || !$("motionMm").validity.valid;
+        $("motionAbsolute").disabled=$("motionRelative").disabled || !m?.referenced;
+        $("motionZero").disabled=!positioned;
+        $("motionPosition").textContent=online && enabled ? "Commanded position · "+Number((m.position/m.stepsPerMm).toFixed(6))+" mm ("+m.position+" increments) · "+(m.referenced?"Zero set":"Zero unset") : "";
+        $("motionStop").disabled = !online || !(m?.moving || m?.plcOwned);
+        $("motionStop").textContent = m?.plcOwned ? "Stop PLC and motion" : "Stop";
+        $("motionStatus").textContent = !online ? "Connect to the board to run motion." : !m ? "This firmware has no Motion interface." :
+          !enabled ? "Choose two free pins and save the setup." : (m.plcOwned ? "PLC · " : "") + m.status + (m.requested ? " · " + m.sent + " / " + m.requested + " increments sent" : "");
+      }
+      for (const id of ["motionMode","motionFirst","motionSecond","motionSteps","motionRate","motionScale","motionAccel","motionDecel","motionMm"]) $(id).oninput = renderMotion;
+      async function motionAction(op, reverse = 0, clear = false) {
+        if (!online || !state.motion || motionBusy) return;
+        const params = {op, revision:state.motion.revision, mode:clear ? "off" : $("motionMode").value,
+          first:$("motionFirst").value, second:$("motionSecond").value, steps:$("motionSteps").value,
+          rate:$("motionRate").value,stepsPerMm:$("motionScale").value,accel:$("motionAccel").value,decel:$("motionDecel").value,mm:$("motionMm").value,reverse};
+        motionBusy = true; renderMotion();
+        try { await command(params); } finally { motionBusy = false; renderMotion(); }
+      }
+      $("motionSave").onclick = () => motionAction("motionSave");
+      $("motionClear").onclick = () => motionAction("motionSave",0,true);
+      $("motionForward").onclick = () => motionAction("motionMove");
+      $("motionReverse").onclick = () => motionAction("motionMove",1);
+      $("motionStop").onclick = () => command({op:"motionStop"});
+      for(const op of ["motionAbsolute","motionRelative","motionZero"]) $(op).onclick=()=>motionAction(op);
+      const plcKinds = ["Memory", "Dashboard pulse", "BOOT button", "Digital input", "Analog mV", "Digital output", "PWM output", "Measured Hz", "Signal valid", "Capture time (ms)", "Motion busy", "Motion complete", "Motion increments sent"];
+      const plcOps = ["Coil", "Latch (reset priority)", "On-delay", "Off-delay", "Rising edge", "Counter", "Above threshold", "Verify feedback", "Trip fault", "Move forward", "Move reverse", "Stop motion"];
+      let plcData, plcSaved = "", plcDemo = "", plcDraft, plcBase = 0, plcDirty = false, plcDraw = true;
+      function decodeProgram(source) {
+        const p = {tags:[], rungs:[], capture:[5,900,1100,1000]};
+        for (const line of source.trim().split("\n").slice(1)) {
+          const [kind,...fields] = line.split(" ");
+          if(kind==="T") p.tags.push({name:fields[0],kind:+fields[1],pin:+fields[2],hz:+fields[3]});
+          if(kind==="R") p.rungs.push(fields.map(Number));
+          if(kind==="V") p.capture=fields.map(Number);
+        }
+        return p;
+      }
+      function encodeProgram(p) {
+        const rows=["PLC1",...p.tags.map(t=>["T",t.name,t.kind,t.pin,t.hz].join(" ")),...p.rungs.map(r=>"R "+r.join(" "))];
+        if(p.rungs.some(r=>r[0]===7)) rows.push("V "+p.capture.join(" "));
+        return rows.join("\n");
+      }
+      function resetPlcView() {
+        plcData=null;plcDraft=null;plcSaved="";plcDirty=false;plcDraw=true;
+        if($("plcEdit").open) $("plcEdit").close();
+      }
+      function usePlcSource(source) {
+        plcDraft=decodeProgram(source);plcBase=plcData.revision;plcDirty=source!==plcSaved;plcDraw=true;
+      }
+      function acceptPlc(data) {
+        plcData=data;
+        if(data.program===undefined) return;
+        plcSaved=data.program;plcDemo=data.example;
+        if(!plcDirty || encodeProgram(plcDraft)===plcSaved) usePlcSource(plcSaved);
+      }
+      function changePlc() {
+        plcDirty=encodeProgram(plcDraft)!==plcSaved;plcDraw=true;renderPlc();
+      }
+      function plcSelect(options,value) {
+        const s=el("select");
+        for(const [id,label] of options) s.add(new Option(label,id));
+        s.value=value;
+        if(s.selectedIndex<0) s.selectedIndex=0;
+        return s;
+      }
+      function plcNumber(value,min,max) {
+        const n=el("input");n.type="number";n.min=min;n.max=max;n.step=1;n.value=value;n.required=true;return n;
+      }
+      function plcForm(title,setup) {
+        const field=$("plcEditFields"),form=$("plcRungForm");
+        field.replaceChildren();$("plcEditTitle").textContent=title;$("plcEditError").textContent="";
+        const apply=setup(field);
+        form.onsubmit=e=>{
+          e.preventDefault();
+          if(!online || plcData?.mode!=="STOP" || plcBase!==plcData.revision) {
+            $("plcEditError").textContent="Program changed or controller unavailable.";return;
+          }
+          const error=apply();
+          if(error){$("plcEditError").textContent=error;return;}
+          $("plcEdit").close();changePlc();
+        };
+        $("plcEdit").showModal();
+      }
+      function editPlcTag(i) {
+        const current=plcDraft.tags[i] ?? {name:"",kind:0,pin:4,hz:1000};
+        plcForm(i<0?"Add tag":"Edit tag",field=>{
+          const name=el("input");name.type="text";name.value=current.name;name.maxLength=24;name.required=true;
+          name.pattern="[A-Za-z_][A-Za-z0-9_]*";
+          const kind=plcSelect(plcKinds.map((n,k)=>[k,n]),current.kind);
+          const pin=plcSelect([],0),hz=plcNumber(current.hz||1000,50,20000000);
+          const pf=logicField("GPIO",pin),hf=logicField("PWM frequency (Hz)",hz);
+          field.append(logicField("Tag name",name),logicField("Binding",kind),pf,hf);
+          function update(){
+            const k=+kind.value,old=+pin.value||current.pin;
+            pin.replaceChildren();
+            for(const p of [...new Set([...left,...right])].filter(p=>capable(p,k===4?"analog":"switch")).sort((a,b)=>a-b)) pin.add(new Option("GPIO "+p,p));
+            pin.value=old;if(pin.selectedIndex<0)pin.selectedIndex=0;
+            pf.hidden=k<3 || k>6;hf.hidden=k!==6;hz.disabled=hf.hidden;
+          }
+          kind.onchange=update;update();
+          return ()=>{
+            if(plcDraft.tags.some((t,j)=>j!==i && t.name===name.value)) return "Use a unique tag name.";
+            const tag={name:name.value,kind:+kind.value,pin:pf.hidden?0:+pin.value,hz:hf.hidden?0:+hz.value};
+            if(tag.pin && plcDraft.tags.some((t,j)=>j!==i && t.pin===tag.pin)) return "GPIO already has a tag.";
+            if(i<0) plcDraft.tags.push(tag);else plcDraft.tags[i]=tag;
+          };
+        });
+      }
+      function removePlcTag(i) {
+        const ref=i+1;
+        if(plcDraft.rungs.some(r=>r.slice(1,7).some(v=>Math.abs(v)===ref))){toast("Remove this tag from its rungs first.");return;}
+        plcDraft.tags.splice(i,1);
+        for(const r of plcDraft.rungs) for(let j=1;j<=6;j++) if(Math.abs(r[j])>ref) r[j]-=Math.sign(r[j]);
+        changePlc();
+      }
+      function editPlcRung(i) {
+        const r=plcDraft.rungs[i] ?? [0,0,1,0,0,0,0,0], tags=plcDraft.tags;
+        const positive=tags.map((t,j)=>[j+1,t.name]);
+        const signed=positive.flatMap(([j,n])=>[[j,n],[-j,"NOT "+n]]);
+        plcForm(i<0?"Add rung":"Edit rung",field=>{
+          const op=plcSelect(plcOps.map((n,k)=>[k,n]),r[0]),dest=plcSelect([],0);
+          const inputs=r.slice(2,6).map((n,j)=>plcSelect(j ? [[0,"None"],...signed] : signed,n));
+          const reset=plcSelect([[0,"None"],...positive],r[6]);
+          const param=plcNumber(r[7],0,2147483647);
+          const rf=logicField("Reset tag",reset),pf=logicField("Parameter",param);
+          field.append(logicField("Instruction",op),logicField("Destination",dest));
+          const labels=["Contact","AND contact","Parallel branch (OR)","AND on parallel branch"];
+          const controls=inputs.map((n,j)=>logicField(labels[j],n));
+          field.append(...controls,rf,pf);
+          function updateParam(defaults) {
+            const k=+op.value,pwm=k===0 && tags[+dest.value-1]?.kind===6;
+            const move=k===9 || k===10;
+            rf.hidden=k!==1 && k!==5;pf.hidden=!pwm && !move && ![2,3,6].includes(k);
+            pf.firstChild.textContent=move?"Increments (0 uses saved count)":pwm?"Duty (%)":k===6?"Above value":"Delay (ms)";
+            param.disabled=pf.hidden;param.min=k===6 || move?0:1;param.max=move?100000:pwm?100:k===6?2147483647:86400000;
+            if(defaults || (pwm && !+param.value))param.value=pwm?50:k===6 || move?0:500;
+            controls.forEach((f,j)=>f.hidden=k===6 && j>0);
+          }
+          function updateOp(defaults) {
+            const old=+dest.value||r[1];
+            dest.replaceChildren();
+            for(const [j,n] of positive) if(tags[j-1].kind===0 || (+op.value===0 && [5,6].includes(tags[j-1].kind))) dest.add(new Option(n,j));
+            dest.value=old;if(dest.selectedIndex<0)dest.selectedIndex=0;
+            updateParam(defaults);
+          }
+          op.onchange=()=>updateOp(true);dest.onchange=()=>updateParam(true);updateOp(i<0);
+          return ()=>{
+            const k=+op.value,d=+dest.value;
+            if(!d) return "Add a memory or output tag for this instruction.";
+            if(plcDraft.rungs.some((row,j)=>j!==i && row[1]===d)) return "This tag already has a writer.";
+            const contacts=inputs.map((n,j)=>controls[j].hidden?0:+n.value);
+            if(!contacts[2] && contacts[3]) return "Choose a parallel contact first.";
+            if(k===6 && contacts[0]<0) return "Choose a positive source for the comparison.";
+            const row=[k,d,...contacts,rf.hidden?0:+reset.value,pf.hidden?0:+param.value];
+            if(i<0)plcDraft.rungs.push(row);else plcDraft.rungs[i]=row;
+          };
+        });
+      }
+      function drawPlcProgram() {
+        const p=plcDraft,ladder=$("plcRungs"),watch=$("plcWatch").tBodies[0],buttons=$("plcButtons");
+        ladder.replaceChildren();watch.replaceChildren();buttons.replaceChildren();
+        const tagName=ref=>p.tags[Math.abs(ref)-1]?.name ?? "?";
+        const tool=(name,handler)=>button(name,"tiny plc-edit-tool",handler);
+        p.rungs.forEach((r,i)=>{
+          const item=el("div","plc-rung");item.dataset.rung=i;
+          const row=el("strong","", (i+1)+". "+plcOps[r[0]]+" → "+tagName(r[1]));
+          item.append(row);
+          for(const [a,b] of [[r[2],r[3]],[r[4],r[5]]]) if(a){
+            const path=el("div","plc-path");
+            for(const ref of [a,b].filter(Boolean)){
+              const c=el("span","plc-contact", "─["+(ref<0?"NOT ":"")+tagName(ref)+"]─");c.dataset.ref=ref;path.append(c);
+            }
+            item.append(path);
+          }
+          const k=r[0],detail=[];
+          if(k===2||k===3)detail.push(r[7]+" ms");
+          if(k===6)detail.push("Above "+r[7]);
+          if(k===9||k===10)detail.push((r[7]?r[7]+" increments":"Saved increment count")+" · saved Motion rate · starts on rising edge");
+          if(k===11)detail.push("Halts and inhibits motion while the rung is true");
+          if(k===0 && p.tags[r[1]-1]?.kind===6)detail.push(r[7]+"% duty");
+          if(r[6])detail.push("Reset by "+tagName(r[6]));
+          if(k===7)detail.push("GPIO "+p.capture[0]+" · "+p.capture[1]+"–"+p.capture[2]+" Hz · "+p.capture[3]+" ms timeout");
+          if(detail.length)item.append(el("div","micro",detail.join(" · ")));
+          const bar=el("div","plc-tools");
+          const move=offset=>{const j=i+offset;[p.rungs[i],p.rungs[j]]=[p.rungs[j],p.rungs[i]];changePlc();};
+          bar.append(tool("Edit",()=>editPlcRung(i)));
+          if(i)bar.append(tool("Up",()=>move(-1)));
+          if(i+1<p.rungs.length)bar.append(tool("Down",()=>move(1)));
+          bar.append(tool("Remove",()=>{p.rungs.splice(i,1);changePlc();}));item.append(bar);ladder.append(item);
+        });
+        p.tags.forEach((t,i)=>{
+          const row=watch.insertRow();
+          row.insertCell().textContent=t.name;
+          row.insertCell().textContent=plcKinds[t.kind]+(t.pin?" · GPIO "+t.pin:"")+(t.hz?" · "+t.hz+" Hz":"");
+          row.insertCell().className="plc-value";
+          row.insertCell().append(tool("Edit",()=>editPlcTag(i)),tool("Remove",()=>removePlcTag(i)));
+          if(t.kind===1) buttons.append(button("Pulse "+t.name,"secondary",()=>command({op:"plcPulse",revision:plcData.revision,run:plcData.run,tag:i})));
+        });
+        const fields=$("plcCaptureFields");fields.replaceChildren();
+        ["Signal GPIO","Minimum Hz","Maximum Hz","Timeout (ms)"].forEach((label,i)=>{
+          const field=i===0?plcSelect([1,2,4,5,6,7,8,9,10].map(n=>[n,"GPIO "+n]),p.capture[i]):plcNumber(p.capture[i],i===3?100:1,i===3?60000:24999);
+          field.onchange=()=>{p.capture[i]=Number(field.value);changePlc();};fields.append(logicField(label,field));
+        });
+      }
+      function renderPlc() {
+        const data=plcData,live=online && !!data;
+        if(plcDraw){plcDraw=false;if(plcDraft)drawPlcProgram();else{
+          $("plcRungs").replaceChildren();$("plcButtons").replaceChildren();$("plcWatch").tBodies[0].replaceChildren();$("plcCaptureFields").replaceChildren();
+        }}
+        const mode=live?data.mode:"Offline",conflict=plcDirty && plcBase!==data?.revision;
+        const editing=live && mode==="STOP" && !conflict,monitor=live && !plcDirty && mode!=="STOP";
+        $("plcState").textContent="Controller · "+mode;
+        $("plcFeedback").textContent=data?.fault || (conflict?"Another browser saved a program. Discard this draft to reload it.":plcDirty?"Unsaved draft":!live?"Connect to S3-Workbench to load the controller program.":"");
+        $("plcTiming").textContent=live?"20 ms target · interval "+(data.period/1000).toFixed(1)+" ms · worst "+(data.worst/1000).toFixed(1)+" ms · execution "+data.exec+" µs · max "+data.maxExec+" µs · missed periods "+data.missed:"";
+        $("plcRun").disabled=!editing || plcDirty || !plcDraft?.rungs.length;
+        $("plcStop").disabled=!live || mode==="STOP";
+        $("plcSave").disabled=!editing || !plcDirty;
+        $("plcDiscard").disabled=!live || !plcDirty;
+        $("plcExample").disabled=!editing;
+        $("plcAddRung").disabled=!editing || !plcDraft?.tags.length || plcDraft.rungs.length>=24;
+        $("plcAddTag").disabled=!editing || plcDraft?.tags.length>=24;
+        for(const b of $("plc").querySelectorAll(".plc-edit-tool,#plcCaptureFields input,#plcCaptureFields select")) b.disabled=!editing;
+        for(const b of $("plcButtons").children)b.disabled=!live || mode!=="RUN" || plcDirty;
+        $("plcWatch").querySelectorAll(".plc-value").forEach((c,i)=>c.textContent=live && !plcDirty ? data.values[i] ?? "—" : "—");
+        for(const e of $("plcRungs").children)e.dataset.on=monitor?data.power[+e.dataset.rung]:0;
+        for(const e of $("plcRungs").querySelectorAll("[data-ref]")){
+          const ref=+e.dataset.ref;
+          e.dataset.on=monitor && (Boolean(data.values[Math.abs(ref)-1])===(ref>0)) ? 1:0;
+        }
+      }
+      $("plcCancel").onclick=()=>$("plcEdit").close();
+      $("plcAddTag").onclick=()=>editPlcTag(-1);
+      $("plcAddRung").onclick=()=>editPlcRung(-1);
+      $("plcSave").onclick=()=>command({op:"plcSave",revision:plcBase,program:encodeProgram(plcDraft)});
+      $("plcRun").onclick=()=>command({op:"plcRun",revision:plcBase});
+      $("plcStop").onclick=()=>command({op:"plcStop"});
+      $("plcExample").onclick=()=>{usePlcSource(plcDemo);renderPlc();};
+      $("plcDiscard").onclick=()=>{usePlcSource(plcSaved);renderPlc();};
+      let scopeData = null, drawnScope, capturing = false, pinOptions, scopeError = "";
+      function renderScope() {
+        const available = pins.filter((p) => capable(p, "analog") &&
+          !state.controls.some((c) => c.pin === p && c.mode !== "analog")).sort((a,b) => a-b);
+        const key = available.join(",");
+        const signal = $("scopePin"), ref = $("scopeRef");
+        if (key !== pinOptions) {
+          pinOptions = key;
+          const oldSignal = Number(signal.value);
+          signal.replaceChildren(...available.map((p) => new Option("GPIO " + p, p)));
+          signal.value = available.includes(oldSignal) ? oldSignal : available.includes(5) ? 5 : available[0];
+        }
+        const choices = available.filter((p) => p !== Number(signal.value));
+        if (ref.dataset.pins !== choices.join(",")) {
+          const oldRef = Number(ref.value);
+          ref.dataset.pins = choices.join(",");
+          ref.replaceChildren(new Option("None", 0), ...choices.map((p) => new Option("GPIO " + p, p)));
+          ref.value = choices.includes(oldRef) ? oldRef : 0;
+        }
+        const perInput = Number($("scopeRate").value) / (Number(ref.value) ? 2 : 1);
+        const pwm = state.controls.filter(c => isPwm(c.mode));
+        $("scopePwm").hidden = !online || !pwm.length;
+        $("scopePwm").textContent = pwm.map(c => {
+          const pct = dutyPercent(c.ticks ?? c.value, c.steps ?? 100), hz = c.timerHz ?? c.hz;
+          const command = "GPIO " + c.pin + " command · " + hz.toLocaleString() + " Hz · " + pct + "% duty";
+          if (pct === 0 || pct === 100)
+            return command + " · steady " + ((pct === 100) !== !!c.inverted ? "HIGH" : "LOW");
+          if (perInput <= 2*hz) return command + " · this rate can alias the carrier";
+          return command + " · " + (perInput/hz).toFixed(1) + " samples per cycle if wired to the input";
+        }).join("\n");
+        $("scopeRecord").disabled = !online || capturing || !available.length;
+        $("scopeTest").disabled = !online || capturing || !available.includes(5) || !!reserve(4) || state.controls.some((c) => c.pin === 4);
+        $("scopeStatus").textContent = !online ? "Connect to the board’s Wi-Fi to record." : capturing
+          ? "Recording and analyzing on the board…" : scopeError
+          ? scopeError + (scopeData ? " Showing previous capture " + scopeData.revision + "." : "") : scopeData
+          ? "Capture " + scopeData.revision + " · GPIO " + scopeData.pin + (scopeData.ref ? " and GPIO " + scopeData.ref : "") + " · " + scopeData.count + " samples per input"
+          : "Ready to record.";
+        $("scopeOutput").hidden = !online || !scopeData;
+        if (!scopeData || drawnScope === scopeData) return;
+        drawnScope = scopeData;
+        const d = scopeData;
+        const fmt = (v) => v.toLocaleString("en-US", {maximumSignificantDigits: 6});
+        const rows = [
+          ["Nominal sample rate per input", fmt(d.rate) + " Hz"],
+          ["ADC range · signal input", d.low + "–" + d.high + " counts"],
+          ["Dominant frequency", d.signal === "upperRail" ? "Mostly at ADC maximum" :
+            d.signal === "lowerRail" ? "Mostly at ADC minimum" :
+            d.tone === null ? "Constant input" : fmt(d.tone) + " Hz"],
+          ["Peak share of spectral magnitude", d.share === null ? "—" : fmt(100*d.share) + "%"],
+          ["Central 80% of AC energy", d.spanMs === null ? "—" : fmt(d.spanMs) + " ms"]
+        ];
+        if (d.ref) rows.push(["Correlation · interleaved inputs", d.correlation === null ? "Constant signal" : d.correlation.toFixed(4)]);
+        $("scopeResult").replaceChildren(...rows.flatMap(([k,v]) => [el("dt","",k),el("dd","",v)]));
+        const canvas = $("scopeTrace"), ctx = canvas.getContext("2d");
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.beginPath();
+        d.trace.forEach((v,i) => {
+          const x = i*(canvas.width-1)/(d.trace.length-1), y = 98 - 96*v/4095;
+          if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+        });
+        ctx.strokeStyle="#507145"; ctx.lineWidth=2; ctx.stroke();
+        $("scopeCaption").textContent = "First " + d.trace.length + " samples · " + fmt((d.trace.length-1)*1000/d.rate) + " ms · 0–4095 counts";
+        $("scopeCsv").href = "/api/scope/capture.csv?revision=" + d.revision + "&boot=" + encodeURIComponent(state.boot);
+      }
+      async function runScope(params) {
+        if (!online || capturing) return;
+        scopeError = ""; capturing = true; renderScope();
+        try {
+          if (!await command(params) && !scopeError) scopeError = "Capture command did not complete.";
+        } finally { capturing = false; renderScope(); }
+      }
+      $("scopePin").onchange = renderScope;
+      $("scopeRate").onchange = $("scopeRef").onchange = renderScope;
+      $("scopeForm").onsubmit = (event) => {
+        event.preventDefault();
+        runScope({op:"capture", pin:$("scopePin").value, ref:$("scopeRef").value, rate:$("scopeRate").value});
+      };
+      $("scopeTest").onclick = () => runScope({op:"loopback"});
+      $("scanWifi").onclick = () => scanRadio("wifi");
+      $("scanBle").onclick = () => scanRadio("ble");
+      $("add").onclick = () => openForm();
+      $("cancel").onclick = () => $("dialog").close();
+      $("mode").onchange = () => {
+        $("loss").value = ["motor", "momentary"].includes($("mode").value) ? "1" : "0";
+        formModes();
+      };
+      $("form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (!online) return;
+        const m = $("mode").value;
+        $("save").disabled = true;
+        const args = editing
+          ? { op: "settings", id: editing, name: $("name").value, stop: $("loss").value }
+          : {
+              op: "add",
+              name: $("name").value,
+              pin: $("pin").value,
+              mode: m,
+              hz: isPwm(m) ? $("hz").value : 1000,
+              pull: m === "input" ? $("pull").value : 0,
+              inverted: outputs.includes(m) && $("invert").checked ? 1 : 0,
+              stop: outputs.includes(m) ? $("loss").value : 0,
+            };
+        if (editing && isPwm(m)) args.hz = $("hz").value;
+        const ok = await command(args, true);
+        if (ok) {
+          $("dialog").close();
+          showPage("saved");
+        } else formModes();
+      };
+      $("rgbSelect").onchange = () => {
+        $("rgbSelect").dataset.dirty = "1";
+      };
+      $("rgbApply").onclick = async () => {
+        if (await command({ op: "rgbPin", pin: $("rgbSelect").value })) {
+          delete $("rgbSelect").dataset.dirty;
+          render();
+        }
+      };
+      for (const [name, color] of [
+        ["Off", "#000000"],
+        ["Red", "#500000"],
+        ["Green", "#005000"],
+        ["Blue", "#000050"],
+        ["Warm white", "#383020"],
+      ]) {
+        const b = button("", "swatch", () =>
+          command({ op: "color", value: parseInt(color.slice(1), 16) }),
+        );
+        b.style.setProperty("--swatch", color);
+        b.title = name;
+        b.setAttribute("aria-label", name);
+        $("colors").insertBefore(b, $("picker"));
+      }
+      $("picker").onchange = () =>
+        command({ op: "color", value: parseInt($("picker").value.slice(1), 16) });
+      window.addEventListener("blur", () => releaseHeld());
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) releaseHeld();
+      });
+      render();
+      if (!preview) poll();
+    </script>
+  </body>
+</html>
