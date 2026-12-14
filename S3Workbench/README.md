@@ -12,7 +12,7 @@ For another experiment, [run a saved Boolean control and verify its output with 
 
 1. Use the USB-C port labeled **COM** on the back for flashing and serial output. Select the serial port that appears when you plug in your board.
 2. After flashing, open the serial monitor at **115200 baud** and press **RST**. The startup message gives the password for **S3-Workbench**. The device generates the password and saves it across restarts.
-3. Scan the board’s Wi-Fi QR code or join **S3-Workbench** in Wi-Fi settings. The phone can open the workbench in its network welcome window. If it shows **Sign in to network** instead, tap the notification. Keep the Wi-Fi connection if asked about internet access. You can also open [the workbench](http://192.168.4.1/) in your browser while connected.
+3. Join **S3-Workbench** in Wi-Fi settings. The phone can open the workbench in its network welcome window. If it shows **Sign in to network** instead, tap the notification. Keep the Wi-Fi connection if asked about internet access. You can also open [the workbench](http://192.168.4.1/) in your browser while connected.
 4. With the headers free of external loads, choose a color under **On the board**. GPIO48 is the initial LED data pin. If the LED stays dark, select GPIO38 under **LED pin assignment**, apply it, and choose a color again. Press and release **BOOT** after startup to check the input indicator and press count.
 
 ## Save and share a bench
